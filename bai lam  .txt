@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FamilyVault - The Elite Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,700;0,900;1,900&family=Lexend:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { background-color: #020617; color: #f1f5f9; scroll-behavior: smooth; overflow-x: hidden; font-family: 'Be Vietnam Pro', sans-serif; }
+        .font-special { font-family: 'Lexend', sans-serif; letter-spacing: -0.03em; }
+        .glass-panel { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .hidden { display: none; }
+        .masonry-grid { column-count: 1; column-gap: 1.5rem; }
+        @media (min-width: 640px) { .masonry-grid { column-count: 2; } }
+        @media (min-width: 1024px) { .masonry-grid { column-count: 3; } }
+        .masonry-item { break-inside: avoid; margin-bottom: 1.5rem; position: relative; border-radius: 1.5rem; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .masonry-item:hover { transform: translateY(-8px); border-color: #6366f1; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        #snow-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 5; }
+        .text-glow { text-shadow: 0 0 15px rgba(99, 102, 241, 0.6); }
+        #lightbox { z-index: 1000; background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(25px); }
+        @keyframes reveal { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-reveal { animation: reveal 0.6s ease-out forwards; }
+    </style>
+</head>
+<body class="font-sans">
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div id="landing-page">
+        <section class="h-screen flex flex-col items-center justify-center text-center px-6 relative z-10">
+            <h1 class="text-6xl md:text-9xl italic uppercase tracking-tighter mb-4 text-glow font-special">GROUP <span class="text-indigo-500">- ONE</span></h1>
+            <p class="text-slate-500 font-bold uppercase tracking-[0.3em] text-[10px] md:text-xs">Kho lữu trữ gia đình - Những thằng nguy hiểm nhất hành tinh</p>
+            <div class="absolute bottom-10 animate-bounce text-indigo-500"><i data-lucide="chevrons-down"></i></div>
+        </section>
+
+        <div id="profile-list"></div>
+
+        <section class="h-[80vh] flex flex-col items-center justify-center relative z-10">
+            <div class="glass-panel p-16 rounded-[4rem] text-center border-indigo-500/20 shadow-2xl shadow-indigo-500/10">
+                <h2 class="text-5xl italic mb-4 font-special uppercase">Ready?</h2>
+                <p class="text-slate-400 mb-10 uppercase tracking-widest font-bold text-xs">cùng vào xem kho của bọn mình nha</p>
+                <button onclick="vaoViec()" class="group relative px-12 py-5 bg-indigo-600 rounded-2xl overflow-hidden transition-all hover:scale-110 active:scale-95 font-special">
+                    <span class="relative z-10 font-bold italic uppercase text-lg flex items-center gap-3 tracking-wider">
+                        <i data-lucide="unlocked"></i> VÀO
+                    </span>
+                    <div class="absolute inset-0 bg-gradient-to-r from-indigo-400 to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div id="main-interface" class="hidden min-h-screen relative z-10 flex flex-col">
+        <nav class="bg-slate-950/80 backdrop-blur-xl sticky top-0 z-50 border-b border-white/5 px-6 py-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3 cursor-pointer group" onclick="location.reload()">
+                    <div class="bg-indigo-600 p-2 rounded-lg group-hover:rotate-12 transition-transform"><i data-lucide="database" class="w-5 h-5"></i></div>
+                    <span class="text-xl italic font-special uppercase text-white">Lưu trữ gia đình <span class="text-indigo-500 text-sm hidden md:inline">/ Những thằng nguy hiểm nhất hành tinh</span></span>
+                </div>
+                <button onclick="veMenuChinh()" id="nut-quay-lai" class="hidden flex items-center gap-2 px-5 py-2 bg-white/5 border border-white/10 text-white rounded-xl font-bold text-[10px] uppercase hover:bg-white/10 transition-all font-special">
+                    <i data-lucide="grid"></i> DANH SÁCH ANH EM
+                </button>
+            </div>
+        </nav>
+
+        <main id="chon-nhan-vat" class="flex-1 max-w-7xl mx-auto px-6 py-12 w-full">
+            <div class="mb-12">
+                <h2 class="text-4xl italic font-special uppercase">DANH SÁCH <span class="text-indigo-500">Thành viên</span></h2>
+                <p class="text-slate-500 text-xs font-bold uppercase mt-2 tracking-widest">Chọn mục lưu trữ</p>
+            </div>
+            <div id="luoi-thanh-vien" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </main>
+
+        <main id="kho-anh-chi-tiet" class="flex-1 max-w-7xl mx-auto px-6 py-12 hidden w-full">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+                <div>
+                    <div class="flex items-center gap-3 text-indigo-400 mb-2">
+                        <i data-lucide="folder-open" class="w-5 h-5"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-[0.3em]">Hồ sơ đã được mã hóa</span>
+                    </div>
+                    <h2 id="ten-chu-kho" class="text-5xl italic font-special uppercase tracking-tighter">---</h2>
+                </div>
+                
+                <div class="flex bg-slate-900/50 p-1.5 rounded-2xl border border-white/5 font-special">
+                    <button onclick="locLoaiHang('all')" class="nut-loc active px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase" data-type="all">Tất cả</button>
+                    <button onclick="locLoaiHang('image')" class="nut-loc px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase text-slate-500" data-type="image">Ảnh dìm</button>
+                    <button onclick="locLoaiHang('video')" class="nut-loc px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase text-slate-500" data-type="video">Clip lầy</button>
+                </div>
+            </div>
+            <div id="luoi-anh" class="masonry-grid"></div>
+        </main>
+    </div>
+
+    <div id="pro-player" class="fixed bottom-6 left-6 z-[100] glass-panel p-3 pr-6 rounded-2xl flex items-center gap-4 shadow-2xl border-white/10 hidden">
+        <div id="dia-nhac" class="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-white"><i data-lucide="music" class="w-5 h-5"></i></div>
+        <div class="flex flex-col">
+            <span id="ten-bai-hat" class="text-[9px] font-bold uppercase text-indigo-400 tracking-tighter font-special">Music Off</span>
+            <div class="flex items-center gap-3 mt-1">
+                <button onclick="batTatNhac()" id="nut-play" class="text-white hover:text-indigo-400"><i data-lucide="play" id="icon-play" class="w-4 h-4 fill-current"></i></button>
+                <button onclick="doiNhac()" class="text-white hover:text-indigo-400" title="Đổi bài"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" class="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer" oninput="chinhVolume(this.value)">
+                <button onclick="batTatTuyet()" id="nut-tuyet" class="text-indigo-500 opacity-50 hover:opacity-100 transition-opacity"><i data-lucide="snowflake" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+    </div>
+    <audio id="nhac-nen" loop></audio>
+
+    <div id="lightbox" class="fixed inset-0 hidden flex flex-col items-center justify-center p-6" onclick="dongSoiHang()">
+        <div class="absolute top-6 right-6 flex gap-4">
+            <button class="bg-white/10 p-3 rounded-full text-white hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="noi-dung-anh-to" class="max-w-6xl w-full flex flex-col items-center justify-center animate-reveal" onclick="event.stopPropagation()"></div>
+    </div>
+
+    <script>
+        // --- DATA ANH EM 
+        const danhSachBaoThu = [
+            { id: 1, hoTen: 'Trần Chí Cường', icon: 'shield', tieuSu: 'Bro đến từ Hàn Quốc, aka Low C "wsg bbg 😛".', khoHang: [
+                    { caption: 'Chí Cường làm cái gì vậy?', type: 'image', link: 'https://i.postimg.cc/TPX22P4w/420064372_1133213594503806_46225794826135539_n.jpg' },
+                    { caption: 'Cường elsa 💖', type: 'image', link: 'https://i.postimg.cc/8cdTrr8R/619618439-1209353498008006-3457649191429177960-n.jpg' }
+                ] 
+            },
+            { 
+                id: 2, hoTen: 'Trương Tấn Phát', icon: 'zap', tieuSu: 'Hố đen vũ trụ của bàn ưng, là thành viên cute nhất nhóm.',
+                khoHang: [
+                    { caption: 'Tấn Phát live action', type: 'image', link: 'https://i.postimg.cc/vHj062z5/647552737_933170229109626_6587445486507724388_n.jpg' },
+                    { caption: 'Tấn Phát anime', type: 'image', link: 'https://i.postimg.cc/TYStWN9m/648455222_1267574688641067_7488709529623905946_n.jpg' }
+                ] 
+            },
+            { 
+                id: 3, hoTen: 'Huỳnh Nguyễn Trọng Nhân', icon: 'target', 
+                tieuSu: 'Lạnh lùng, ít nói, máu lạnh như Kaneki (hell nah bro).',
+                khoHang: [
+                    { caption: 'Lý tiểu long vs Naruto', type: 'image', link: 'https://i.postimg.cc/k4T7yvX5/611689967-1347745653789530-2519503802746507932-n.jpg' },
+                    { caption: 'Trọng Nhân ngầu thì thôi', type: 'image', link: 'https://i.postimg.cc/DZx7cPyw/612564148-870546512344754-6792040891162028292-n.jpg' }
+                ] 
+            },
+            { 
+                id: 4, hoTen: 'Trần Trung Hiếu', icon: 'star', 
+                tieuSu: 'Như Gordon Ramsay, bro thực sự cook quá nhiều cho nhóm.',
+                khoHang: [
+                    { caption: 'Trung Hiếu nhận giải', type: 'image', link: 'https://i.postimg.cc/25CTfQrC/608282165-857680063734438-3322806432467796483-n.jpg' },
+                    { caption: 'Trung Hiếu milo 😭', type: 'image', link: 'https://i.postimg.cc/QMjSrQhC/608709855-1548076126476283-8736731428595335714-n.jpg' }
+                ] 
+            },
+            { 
+                id: 5, hoTen: 'Hồ Nguyễn Đăng Khôi', icon: 'award', 
+                tieuSu: 'Biểu tượng của sự "Sigma", nhiều tài năng thiên bẩm như cao dưới 1m7.',
+                khoHang: [
+                    { caption: 'Sigma', type: 'image', link: 'https://i.postimg.cc/ydvbGfZw/621863149-1756697855529055-1414849318478531299-n.jpg' },
+                    { caption: 'Khôi sung jin woo', type: 'image', link: 'https://i.postimg.cc/tg9DH3px/619913321-1848704399123961-4084369044646292433-n.jpg' }
+                ] 
+            },
+            { 
+                id: 6, hoTen: 'Nguyễn Hoàng Phương Nghi', icon: 'anchor', 
+                tieuSu: 'Player Roblox số 1 Việt Nam.',
+                khoHang: [
+                    { caption: 'Nghi và Bố', type: 'image', link: 'https://i.postimg.cc/bvHyZj7g/611186794-4279305102391094-3759281166229407726-n.jpg' },
+                    { caption: 'Nghi và Anh', type: 'image', link: 'https://i.postimg.cc/fbhWWbr9/598242099-1401398691773669-3196372548200997981-n.jpg' }
+                ] 
+            }
+        ];
+
+        // --- HÀM XỬ LÝ 
+        document.getElementById('profile-list').innerHTML = danhSachBaoThu.map((v, i) => `
+            <section class="min-h-screen flex items-center justify-center px-6 sticky top-0 bg-[#020617] border-b border-white/5 shadow-2xl">
+                <div class="max-w-5xl w-full grid md:grid-cols-2 gap-16 items-center">
+                    <div class="animate-reveal">
+                        <div class="text-indigo-500 font-bold mb-4 flex items-center gap-2 font-special uppercase">
+                            <span class="w-8 h-[2px] bg-indigo-500"></span> THÀNH VIÊN 0${i+1}
+                        </div>
+                        <h3 class="text-5xl italic uppercase tracking-tighter mb-6 font-special">${v.hoTen}</h3>
+                        <p class="text-slate-400 text-lg leading-relaxed font-medium mb-8">${v.tieuSu}</p>
+                        <div class="p-4 bg-white/5 rounded-xl border border-white/10 inline-flex items-center gap-3">
+                            <i data-lucide="${v.icon}" class="text-indigo-400"></i>
+                            <span class="text-[10px] font-bold uppercase tracking-widest font-special">Đã kiểm duyệt legit</span>
+                        </div>
+                    </div>
+                    <div class="hidden md:flex justify-end select-none">
+                        <span class="text-[25rem] font-black text-indigo-500/[0.04] italic leading-none font-special">${i+1}</span>
+                    </div>
+                </div>
+            </section>
+        `).join('');
+
+        function vaoViec() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.8 } });
+            document.getElementById('landing-page').classList.add('hidden');
+            document.getElementById('main-interface').classList.remove('hidden');
+            document.getElementById('pro-player').classList.remove('hidden');
+            showLichSuBaoThu();
+            window.scrollTo(0,0);
+        }
+
+        function showLichSuBaoThu() {
+            document.getElementById('luoi-thanh-vien').innerHTML = danhSachBaoThu.map((v, i) => `
+                <div onclick="moKhoCuaTungOng(${i})" class="glass-panel p-8 rounded-[2rem] cursor-pointer hover:bg-indigo-600/20 hover:border-indigo-500/50 transition-all group border-white/5">
+                    <div class="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-indigo-600 transition-all text-indigo-400 group-hover:text-white shadow-xl">
+                        <i data-lucide="${v.icon}"></i>
+                    </div>
+                    <h3 class="text-2xl italic uppercase font-special tracking-tighter">${v.hoTen}</h3>
+                    <div class="flex items-center gap-2 mt-4 text-slate-500 group-hover:text-indigo-300 font-special uppercase text-[9px] tracking-widest">
+                        <span>XEM HỒ SƠ</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        let ongHienTai = null;
+        let loaiHienTai = 'all';
+
+        function moKhoCuaTungOng(index) {
+            ongHienTai = index;
+            document.getElementById('chon-nhan-vat').classList.add('hidden');
+            document.getElementById('kho-anh-chi-tiet').classList.remove('hidden');
+            document.getElementById('nut-quay-lai').classList.remove('hidden');
+            document.getElementById('ten-chu-kho').innerText = danhSachBaoThu[index].hoTen;
+            locLoaiHang('all');
+            window.scrollTo(0,0);
+        }
+
+        function veMenuChinh() {
+            document.getElementById('chon-nhan-vat').classList.remove('hidden');
+            document.getElementById('kho-anh-chi-tiet').classList.add('hidden');
+            document.getElementById('nut-quay-lai').classList.add('hidden');
+        }
+
+        function locLoaiHang(t) { 
+            loaiHienTai = t;
+            const itemLoc = danhSachBaoThu[ongHienTai].khoHang.filter(h => loaiHienTai === 'all' || h.type === loaiHienTai);
+            document.querySelectorAll('.nut-loc').forEach(b => b.classList.toggle('active', b.getAttribute('data-type') === loaiHienTai));
+            document.getElementById('luoi-anh').innerHTML = itemLoc.length > 0 ? itemLoc.map(h => `
+                <div onclick="soiHang('${h.link}', '${h.type}', '${h.caption}')" class="masonry-item group cursor-pointer">
+                    ${h.type === 'video' ? `<video src="${h.link}" class="w-full"></video>` : `<img src="${h.link}" class="w-full h-auto">`}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-end p-6">
+                        <p class="text-white font-bold text-sm uppercase italic font-special">${h.caption}</p>
+                    </div>
+                </div>
+            `).join('') : `<div class="col-span-full py-20 text-center text-slate-600 font-bold uppercase tracking-widest font-special">Chưa có gì để báo ở đây...</div>`;
+            lucide.createIcons();
+        }
+
+        function soiHang(link, kieu, title) {
+            const box = document.getElementById('noi-dung-anh-to');
+            box.innerHTML = `
+                ${kieu === 'video' ? `<video src="${link}" controls autoplay class="max-h-[70vh] rounded-2xl"></video>` : `<img src="${link}" class="max-h-[70vh] object-contain rounded-2xl">`}
+                <h4 class="mt-6 text-2xl font-bold italic uppercase font-special text-white">${title}</h4>
+            `;
+            document.getElementById('lightbox').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function dongSoiHang() { 
+            document.getElementById('lightbox').classList.add('hidden'); 
+            document.body.style.overflow = 'auto'; 
+        }
+
+        // --- DANH SÁCH 3 BÀI NHẠC BRO YÊU CẦU ---
+        const playlist = [
+            { ten: "Restless Heart", link: "https://files.catbox.moe/8r8inc.mp3" },
+            { ten: "Again", link: "https://files.catbox.moe/llofif.mp3" },
+            { ten: "Glassy Sky", link: "https://files.catbox.moe/pw8a7l.mp3" }
+        ];
+        
+        let indexNhac = 0;
+        const player = document.getElementById('nhac-nen');
+        let dangChoi = false;
+
+        function batTatNhac() { 
+            if(!player.src) player.src = playlist[indexNhac].link; 
+            dangChoi ? player.pause() : player.play();
+            dangChoi = !dangChoi;
+            capNhatGiaoDienNhac();
+        }
+
+        function doiNhac() {
+            indexNhac = (indexNhac + 1) % playlist.length;
+            player.src = playlist[indexNhac].link;
+            player.play();
+            dangChoi = true;
+            capNhatGiaoDienNhac();
+        }
+
+        function capNhatGiaoDienNhac() {
+            document.getElementById('icon-play').setAttribute('data-lucide', dangChoi ? 'pause' : 'play');
+            document.getElementById('ten-bai-hat').innerText = dangChoi ? playlist[indexNhac].ten : "Music Off";
+            lucide.createIcons();
+        }
+
+        function chinhVolume(v) { player.volume = v; }
+
+        // SNOW ENGINE 
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let tuyetRoi = true;
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.onresize = resize; resize();
+        class Tuyet { constructor() { this.reset(); } reset() { this.x = Math.random()*canvas.width; this.y = Math.random()*canvas.height - canvas.height; this.s = Math.random()*3+1; this.v = Math.random()*1+0.5; this.o = Math.random()*0.8; } update() { this.y += this.v; if(this.y > canvas.height) this.reset(); } draw() { ctx.fillStyle = `rgba(255,255,255,${this.o})`; ctx.beginPath(); ctx.arc(this.x, this.y, this.s, 0, Math.PI*2); ctx.fill(); } }
+        let hatTuyet = Array.from({length: 80}, () => new Tuyet());
+        function runTuyet() { if(!tuyetRoi) return; ctx.clearRect(0,0,canvas.width,canvas.height); hatTuyet.forEach(h=>{h.update();h.draw();}); requestAnimationFrame(runTuyet); }
+        function batTatTuyet() { tuyetRoi = !tuyetRoi; if(tuyetRoi) runTuyet(); else ctx.clearRect(0,0,canvas.width,canvas.height); }
+        runTuyet();
+
+        window.onload = () => { lucide.createIcons(); };
+    </script>
+</body>
+<footer class="mt-20 border-t border-white/5 bg-slate-950/50 backdrop-blur-md py-12 px-6">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
+        <div class="space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg"><i data-lucide="database" class="w-5 h-5"></i></div>
+                <span class="text-xl italic font-special uppercase text-white font-black">FamilyVault</span>
+            </div>
+            <p class="text-slate-500 text-xs font-medium leading-relaxed uppercase tracking-tighter">
+                Hệ thống lưu trữ những thành viên của Group One.
+            </p>
+        </div>
+
+        <div class="space-y-4">
+            <h4 class="text-indigo-500 font-bold uppercase text-[10px] tracking-[0.2em] font-special">Trụ sở chính</h4>
+            <div class="space-y-2 text-slate-400 text-xs font-bold uppercase italic">
+                <p class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-indigo-400"></i> huynhken10@gmail.com </p>
+                <p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-indigo-400"></i> 6767-3636</p>
+            </div>
+        </div>
+
+        <div class="space-y-4 md:text-right">
+            <h4 class="text-indigo-500 font-bold uppercase text-[10px] tracking-[0.2em] font-special">Pháp lý</h4>
+            <p class="text-slate-500 text-[10px] uppercase font-bold">© 2026 GROUP ONE. All Rights Reserved.</p>
+            <div class="flex md:justify-end gap-4 text-slate-400">
+                <i data-lucide="instagram" class="w-5 h-5 hover:text-indigo-500 cursor-pointer"></i>
+                <i data-lucide="facebook" class="w-5 h-5 hover:text-indigo-500 cursor-pointer"></i>
+                <i data-lucide="github" class="w-5 h-5 hover:text-indigo-500 cursor-pointer"></i>
+            </div>
+        </div>
+    </div>
+</footer>
+</html>
